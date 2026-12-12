@@ -136,12 +136,12 @@ on Scale. On Core, domains point at your own servers and you serve TLS.
 - **Provider coverage.** The incumbent's plans page advertises "70+ DNS providers". The [live census](https://api.customdomain.ai/v1/providers/census) lists the known providers and which have an automatic path. The two numbers are not measured the same way and we have not audited theirs, so treat neither as a lead.
 - **SSO and SCIM are not built**, and no tier grants them. The incumbent lists Enterprise SSO with SAML and SCIM. If a security questionnaire requires SAML today, this is not the answer.
 - **Drift alerting is off by default.** The hourly monitor sweep runs and `POST /v1/monitor:check` gives the same comparison synchronously, but `domain.record_missing` and `domain.record_restored` are gated behind a deployment flag the hosted service leaves off. Build on the synchronous check.
-- **Core does not serve on our edge.** Serving with HTTPS on the CustomDomain™ edge starts on Scale. Past the included domains on any plan, connections are recorded and keep working, so plan the volume you expect each month.
+- **Core does not serve on our edge.** Serving with HTTPS on the CustomDomain™ edge starts on Scale. Past the included domains on Core and Scale, connections are recorded and keep working, so plan the volume you expect each month. Enterprise is by contract.
 
 <!-- facts:start -->
 ## Facts and sources
 
-Read from the live endpoints; the plan rows follow the December 2026 pricing change. Every number in this README traces to a row here or to a source named
+Plan rows updated December 2026 with the pricing change; the other rows were read from the live endpoints on 2026-10-30. Every number in this README traces to a row here or to a source named
 where it is used. If one does not, open an issue with the file and line.
 
 | Fact | Value | Source |
