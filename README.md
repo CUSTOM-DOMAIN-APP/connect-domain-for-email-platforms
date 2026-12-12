@@ -3,7 +3,7 @@
 SPF, DKIM, DMARC, return-path and MX records for Amazon SES, SendGrid, Postmark and Resend, and how to get them
 into a customer's DNS without breaking the mail they already send.
 
-[Email DNS records in the docs](https://customdomain.ai/gh/email) · [Bring your own records](https://docs.customdomain.ai/docs/dns/bring-your-own-records) · [Start free: first ten domains, no card](https://app.customdomain.ai/signup)
+[Email DNS records in the docs](https://customdomain.ai/gh/email) · [Bring your own records](https://docs.customdomain.ai/docs/dns/bring-your-own-records) · [Sign up, Sandbox is free for testing](https://app.customdomain.ai/signup)
 
 Every email platform hits the same onboarding wall: before a customer's mail is worth delivering, they have to
 publish SPF, DKIM and DMARC records in a DNS console you do not operate. This repository covers which records
@@ -71,15 +71,15 @@ warning.
 Getting those records into the customer's zone reduces to three rails. The split below is the live census at
 `GET https://api.customdomain.ai/v1/providers/census`, counted 2026-10-30.
 
-| Rail | Providers (of 189) | What the customer does |
+| Rail | Census `mode` | What the customer does |
 |---|---|---|
 | One-click provider authorization | 7 (6 provider OAuth, 1 provider-hosted Domain Connect) | Approves a scoped change set at their own provider |
-| Scoped API token | 66 | Pastes one zone-scoped token |
-| Guided manual with automatic verification | 116 | Copies provider-shaped values; verification is automatic |
+| Scoped API token | `api` | Pastes one zone-scoped token |
+| Guided manual with automatic verification | `manual` | Copies provider-shaped values; verification is automatic |
 
 Control is proven by whichever rail wrote the records, so there is no separate ownership challenge and no TXT
 token to keep alive. Verification is continuous, not a one-time gate: records that verified once disappear
-during a site migration months later. Of 189 known providers, 73 have an automatic path. Any claim that all of
+during a site migration months later. Only some of the known providers in the [live census](https://api.customdomain.ai/v1/providers/census) have an automatic path. Any claim that all of
 them are configured automatically, including on our own pages, is wrong.
 
 ## DNS records for Amazon SES, SendGrid, Postmark and Resend
@@ -125,34 +125,33 @@ end up writing one.
 
 ## Where this loses
 
-Plan prices and allowances are in the facts block below. Entri, read 2026-08-19, publishes no entry tier and
-charges $249/mo for 600 connections a year, against $149/mo for the same 600 on Startup here. Entri lists
+Plan prices and allowances are in the facts block below. The incumbent, read 2026-08-19, publishes no entry tier and
+charges $249/mo for 600 connections a year; here Core is $99/mo and includes 100 domains connected each month, and Scale is $899/mo and includes 1,000 a month. The incumbent lists
 "advanced security and email domain setup" from its Premium tier. Here the email templates and the `add-email`
 tool are on every plan. HTTPS served by the CustomDomain™ edge, and the certificate endpoints (`/v1/ssl*`), start
-on Growth. On Starter and Startup, domains point at your own servers and you serve TLS.
+on Scale. On Core, domains point at your own servers and you serve TLS.
 
 ## Limits and known gaps
 
-- **Provider coverage.** Entri's plans page advertises "70+ DNS providers". The census here lists 189 known, 73 automatic (2026-10-30). The two numbers are not measured the same way and we have not audited theirs, so treat neither as a lead.
-- **SSO and SCIM are not built**, and no tier grants them. Entri lists Enterprise SSO with SAML and SCIM. If a security questionnaire requires SAML today, this is not the answer.
+- **Provider coverage.** The incumbent's plans page advertises "70+ DNS providers". The [live census](https://api.customdomain.ai/v1/providers/census) lists the known providers and which have an automatic path. The two numbers are not measured the same way and we have not audited theirs, so treat neither as a lead.
+- **SSO and SCIM are not built**, and no tier grants them. The incumbent lists Enterprise SSO with SAML and SCIM. If a security questionnaire requires SAML today, this is not the answer.
 - **Drift alerting is off by default.** The hourly monitor sweep runs and `POST /v1/monitor:check` gives the same comparison synchronously, but `domain.record_missing` and `domain.record_restored` are gated behind a deployment flag the hosted service leaves off. Build on the synchronous check.
-- **Starter is for evaluation and small volumes.** It is the only hard-capped tier: past quota it returns `402 quota_exceeded`, and the annual 10 is metered as 1 per calendar month.
+- **Core does not serve on our edge.** Serving with HTTPS on the CustomDomain™ edge starts on Scale. Past the included domains on any plan, connections are recorded and keep working, so plan the volume you expect each month.
 
 <!-- facts:start -->
 ## Facts and sources
 
-Read from the live endpoints on 2026-10-30. Every number in this README traces to a row here or to a source named
+Read from the live endpoints; the plan rows follow the December 2026 pricing change. Every number in this README traces to a row here or to a source named
 where it is used. If one does not, open an issue with the file and line.
 
 | Fact | Value | Source |
 |---|---|---|
-| DNS providers known | 189 | [`/v1/providers/census`](https://api.customdomain.ai/v1/providers/census) |
-| Automatic path | 73: 66 by scoped API key, 6 by provider sign-in (OAuth), 1 by one-click setup (Domain Connect) | census `mode` |
-| Exact records and provider steps | 116 | census `mode` |
+| DNS providers known | See the live list | [`/v1/providers/census`](https://api.customdomain.ai/v1/providers/census) |
+| Automatic path | Providers whose `mode` is `api` (scoped API key), `oauth` (provider sign-in) or `dc` (Domain Connect, one-click setup) | census `mode` |
+| Exact records and provider steps | Providers whose `mode` is `manual` | census `mode` |
 | Going live | No TXT ownership record. A domain goes `live` when every record resolves. Statuses: `pending`, `propagating`, `live`, `failed` | [Connections](https://docs.customdomain.ai/docs/concepts/connections) |
-| HTTPS on the CustomDomain™ edge | Growth and up. On Starter and Startup, domains point at your servers and you serve TLS | [`/v1/plans`](https://api.customdomain.ai/v1/plans) |
-| Plans | Starter $10 a month, 10 domains a year, hard cap. Startup $149 a month, 600 a year. Growth $649 a month, 600 a year. Premium and Enterprise by contract, 12,000 a year. 14 day trial on Starter, Startup and Growth | [`/v1/plans`](https://api.customdomain.ai/v1/plans) |
-| Free to start | A new workspace connects its first ten domains free. No card needed to sign up | [Plans and quotas](https://docs.customdomain.ai/docs/billing/plans-and-quotas) |
+| HTTPS on the CustomDomain™ edge | Scale and up. On Core, domains point at your servers and you serve TLS | [`/v1/plans`](https://api.customdomain.ai/v1/plans) |
+| Plans | Core $99 a month, includes 100 domains connected each month. Scale $899 a month, includes 1,000 a month. Enterprise by contract. No free trial on any plan. Past the included domains, connections are recorded and keep working | [`/v1/plans`](https://api.customdomain.ai/v1/plans) |
 | REST API | 163 operations on 140 paths, OpenAPI 3.1.0 | [`/v1/openapi.json`](https://api.customdomain.ai/v1/openapi.json) |
 | MCP server | `customdomain-mcp` 0.6.0, 20 tools. Buying a domain through MCP is off on the hosted service | [`mcp.json`](https://mcp.customdomain.ai/.well-known/agent/mcp.json) |
 
@@ -161,7 +160,7 @@ Check the provider split yourself:
 ```sh
 curl -s https://api.customdomain.ai/v1/providers/census \
   | python3 -c 'import json,sys,collections; d=json.load(sys.stdin); print(d["count"], collections.Counter(p["mode"] for p in d["providers"]))'
-# 189 Counter({'manual': 116, 'api': 66, 'oauth': 6, 'dc': 1})
+# prints the provider count, then the count per mode
 ```
 <!-- facts:end -->
 
